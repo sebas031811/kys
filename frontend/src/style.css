@@ -317,6 +317,79 @@ body.kys-modal-open {
   font-size: 0.85rem;
 }
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.sales-table tbody tr.sale-row--clickable {
+  cursor: pointer;
+}
+
+.sales-table tbody tr.sale-row--clickable:hover {
+  background: var(--row-focus);
+}
+
+.sales-table tbody tr.sale-row--clickable:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.sale-row-icons {
+  width: 4.25rem;
+  text-align: right;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.sale-row-icons__empty {
+  display: inline-block;
+  width: 2rem;
+  text-align: center;
+}
+
+.sale-row-chevron {
+  display: inline-block;
+  vertical-align: middle;
+  margin-left: 0.15rem;
+  color: var(--muted);
+  opacity: 0.85;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ok);
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.icon-btn:hover,
+.icon-btn:focus-visible {
+  border-color: var(--ok);
+  background: var(--row-pay-ok);
+  color: var(--ok);
+}
+
+.icon-btn__svg {
+  display: block;
+}
+
 .sales-filter-links {
   margin: 0 0 0.75rem;
 }

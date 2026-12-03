@@ -36,6 +36,53 @@ function instStatusLabel(status) {
   return "Pendiente";
 }
 
+const ICON_PAY = `<svg class="icon-btn__svg" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M11.8 10.9c-2.27-.59-3-1.2-3-2.18 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.66 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z"/></svg>`;
+
+const ICON_CHEVRON = `<svg class="sale-row-chevron" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="currentColor" d="M9.29 6.71a1 1 0 0 0 0 1.41L13.17 12l-3.88 3.88a1 1 0 1 0 1.41 1.41l4.59-4.59a1 1 0 0 0 0-1.41l-4.59-4.59a1 1 0 0 0-1.41 0z"/></svg>`;
+
+function saleRowActionsCell(s) {
+  const isVenta = s.estado_registro === "venta";
+  const payBtn = isVenta
+    ? `<button type="button" class="icon-btn pay-row-btn" data-sale-id="${s.id}" aria-label="Registrar cobro" title="Registrar cobro">${ICON_PAY}</button>`
+  : `<span class="sale-row-icons__empty muted" aria-hidden="true">—</span>`;
+  return `<td class="sale-row-icons">${payBtn}${ICON_CHEVRON}</td>`;
+}
+
+function wireSaleListRows(root, sales, accOpts, today) {
+  root.querySelectorAll(".sale-row--clickable").forEach((tr) => {
+    const go = () => {
+      const id = tr.dataset.saleId;
+      if (id) location.hash = `#/sales/${id}`;
+    };
+    tr.addEventListener("click", (e) => {
+      if (e.target.closest("button, a, input, select, label")) return;
+      go();
+    });
+    tr.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        go();
+      }
+    });
+  });
+
+  root.querySelectorAll(".pay-row-btn").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+    });
+    btn.onclick = async () => {
+      const saleId = btn.dataset.saleId;
+      let sale = sales.find((s) => String(s.id) === String(saleId));
+      try {
+        sale = await api(`/api/sales/${saleId}`);
+      } catch {
+        /* list row */
+      }
+      if (sale) openPaymentModal(saleId, sale, accOpts, today);
+    };
+  });
+}
+
 function nextPaymentAmount(sale) {
   const rows = [...(sale.cuotas || [])].sort((a, b) => a.numero_cuota - b.numero_cuota);
   const next = rows.find((i) => i.estado !== "pagada");
@@ -281,11 +328,7 @@ export async function viewSales(root) {
       const ultPago = formatUltimoPago(s.fecha_ultimo_pago);
       const ultHtml = ultPago === "—" ? `<span class="muted">—</span>` : escHtml(ultPago);
       const isVenta = s.estado_registro === "venta";
-      const actions = `<a href="#/sales/${s.id}">Detalle</a>${
-        isVenta
-          ? ` · <button type="button" class="btn-link pay-row-btn" data-sale-id="${s.id}">Cobro</button>`
-          : ""
-      }`;
+      const actions = saleRowActionsCell(s);
       const venceCell = showVenceCol ? `<td>${proxHtml}</td>` : "";
       const vendedorName =
         s.vendedor?.nombre_visible ||
@@ -297,7 +340,12 @@ export async function viewSales(root) {
       const clienteNombre = s.cliente?.nombre || String(s.cliente_id ?? "");
       const cuotasSort = `${s.cuotas_pagadas ?? 0}/${s.num_cuotas ?? 0}`;
       const cuotaValor = Number(s.cuota) || 0;
-      return `<tr class="${rowClass}"
+      return `<tr class="${rowClass} sale-row--clickable"
+        data-sale-id="${s.id}"
+        data-is-venta="${isVenta ? "1" : "0"}"
+        tabindex="0"
+        role="link"
+        aria-label="Ver ${estadoTxt.toLowerCase()} ${s.id}, ${escAttr(clienteNombre)}"
         data-estado="${escAttr(estadoTxt)}"
         data-fecha="${escAttr(fechaSort)}"
         data-cliente="${escAttr(clienteNombre)}"
@@ -309,7 +357,7 @@ export async function viewSales(root) {
         data-dia="${escAttr(String(s.fecha_cuota ?? ""))}"
         data-ult-pago="${escAttr(s.fecha_ultimo_pago || "")}"
         data-pendiente="${Number(s.pendiente) || 0}"
-      ><td>${estadoTxt}</td><td>${escHtml(fechaDisplay)}</td><td>${escHtml(clienteNombre)}</td><td>${escHtml(s.producto || "")}</td><td>${vendedorHtml}</td><td class="num">${cuotasHtml}</td><td class="num">${money(cuotaValor)}</td>${venceCell}<td class="num">${escHtml(diaCell)}</td><td>${ultHtml}</td><td class="num">${money(s.pendiente)}</td><td class="actions-cell">${actions}</td></tr>`;
+      ><td>${estadoTxt}</td><td>${escHtml(fechaDisplay)}</td><td>${escHtml(clienteNombre)}</td><td>${escHtml(s.producto || "")}</td><td>${vendedorHtml}</td><td class="num">${cuotasHtml}</td><td class="num">${money(cuotaValor)}</td>${venceCell}<td class="num">${escHtml(diaCell)}</td><td>${ultHtml}</td><td class="num">${money(s.pendiente)}</td>${actions}</tr>`;
     })
     .join("");
   const colspan = showVenceCol ? 12 : 11;
@@ -335,7 +383,8 @@ export async function viewSales(root) {
     </div>
     ${dueHint}
     ${completadasHint}
-    ${tableScroll(`<table class="data-table"><thead><tr>
+    <p class="muted sales-dia-hint">Toca o haz clic en una fila para abrir el detalle. El icono $ registra un cobro sin salir de la lista.</p>
+    ${tableScroll(`<table class="data-table sales-table"><thead><tr>
       <th class="th-sortable" data-sort="estado" tabindex="0" role="button">Estado</th>
       <th class="th-sortable" data-sort="fecha" tabindex="0" role="button">Fecha</th>
       <th class="th-sortable" data-sort="cliente" tabindex="0" role="button">Cliente</th>
@@ -347,7 +396,7 @@ export async function viewSales(root) {
       <th class="th-sortable" data-sort="dia" tabindex="0" role="button">Día pago</th>
       <th class="th-sortable" data-sort="ult-pago" tabindex="0" role="button">Últ. pago</th>
       <th class="th-sortable" data-sort="pendiente" data-sort-type="number" tabindex="0" role="button">Pendiente</th>
-      <th>Acciones</th>
+      <th class="sale-row-icons"><span class="sr-only">Cobro rápido</span></th>
     </tr></thead><tbody>${rows || `<tr><td colspan=${colspan} class=muted>Sin registros</td></tr>`}</tbody></table>`)}</div>`)
   );
 
@@ -363,18 +412,7 @@ export async function viewSales(root) {
     if (e.key === "Enter") applyVence();
   });
 
-  root.querySelectorAll(".pay-row-btn").forEach((btn) => {
-    btn.onclick = async () => {
-      const saleId = btn.dataset.saleId;
-      let sale = sales.find((s) => String(s.id) === String(saleId));
-      try {
-        sale = await api(`/api/sales/${saleId}`);
-      } catch {
-        /* use list row */
-      }
-      if (sale) openPaymentModal(saleId, sale, accOpts, today);
-    };
-  });
+  wireSaleListRows(root, sales, accOpts, today);
 }
 
 export async function viewSaleDetail(root, id) {
