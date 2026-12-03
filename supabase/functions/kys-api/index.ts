@@ -1,5 +1,5 @@
 import { adminClient, authLogin, authMe, destroySession, patchUserTheme, requireUser, userOut } from "./lib/auth.ts";
-import { listClients, createClient, parseClientRequest } from "./lib/clients.ts";
+import { listClients, createClient, updateClient, parseClientRequest } from "./lib/clients.ts";
 import { listAccounts, createAccount, updateAccount, listAccountsSummary, recordAccountTransfer } from "./lib/accounts.ts";
 import { computeSalePricing } from "./lib/pricing.ts";
 import {
@@ -88,6 +88,12 @@ async function routeApi(method: string, path: string, body: Record<string, unkno
   if (method === "POST" && path === "/api/clients/parse") {
     await requireUser(db, token);
     return parseClientRequest(body ?? {});
+  }
+
+  const clientMatch = path.match(/^\/api\/clients\/(\d+)$/);
+  if (clientMatch && method === "PATCH") {
+    await requireUser(db, token);
+    return updateClient(db, Number(clientMatch[1]), body ?? {});
   }
 
   if (method === "GET" && path === "/api/accounts/summary") {

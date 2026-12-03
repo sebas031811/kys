@@ -49,6 +49,12 @@ function routeApi_(method, path, body, token) {
     return parseClientRequest_(body);
   }
 
+  var clientMatch = path.match(/^\/api\/clients\/(\d+)$/);
+  if (clientMatch && method === 'PATCH') {
+    requireUser_(token);
+    return updateClient_(Number(clientMatch[1]), body);
+  }
+
   if (method === 'GET' && path === '/api/accounts/summary') {
     requireUser_(token);
     return listAccountsSummary_(token);

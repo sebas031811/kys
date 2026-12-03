@@ -22,7 +22,7 @@ function listClients_() {
     .map(clientOut_);
 }
 
-function createClient_(body) {
+function clientInputFromBody_(body) {
   var c = KYS_FIELDS.CLIENTE;
   var data = {};
   data[c.nombre] = body.nombre || body.name || 'Sin nombre';
@@ -42,7 +42,17 @@ function createClient_(body) {
     if (parsed.name && (!data[c.nombre] || data[c.nombre] === 'Sin nombre')) data[c.nombre] = parsed.name;
     if (parsed.raw_client_text) data[c.texto_cliente] = parsed.raw_client_text;
   }
-  return clientOut_(appendObject_(getSheet_(KYS_CONFIG.SHEETS.CLIENTS), data));
+  return data;
+}
+
+function createClient_(body) {
+  return clientOut_(appendObject_(getSheet_(KYS_CONFIG.SHEETS.CLIENTS), clientInputFromBody_(body)));
+}
+
+function updateClient_(clientId, body) {
+  var row = updateById_(getSheet_(KYS_CONFIG.SHEETS.CLIENTS), clientId, clientInputFromBody_(body));
+  if (!row) throw new Error('Cliente no encontrado');
+  return clientOut_(row);
 }
 
 function parseClientRequest_(body) {

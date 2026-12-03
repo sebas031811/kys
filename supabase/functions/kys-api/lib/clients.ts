@@ -16,7 +16,20 @@ export async function listClients(db: SupabaseClient) {
   }));
 }
 
-export async function createClient(db: SupabaseClient, body: Record<string, unknown>) {
+function clientRowOut(row: Record<string, unknown>) {
+  return {
+    id: Number(row.id),
+    nombre: row.nombre,
+    telefono: row.telefono ?? null,
+    identificacion: row.identificacion ?? null,
+    email: row.email ?? null,
+    direccion: row.direccion ?? null,
+    texto_cliente: row.texto_cliente ?? null,
+    notas: row.notas ?? null,
+  };
+}
+
+function clientInputFromBody(body: Record<string, unknown>) {
   let data = {
     nombre: body.nombre || body.name || "Sin nombre",
     telefono: body.telefono ?? body.phone ?? "",
@@ -36,18 +49,22 @@ export async function createClient(db: SupabaseClient, body: Record<string, unkn
       direccion: p.address || data.direccion,
     });
   }
+  return data;
+}
+
+export async function createClient(db: SupabaseClient, body: Record<string, unknown>) {
+  const data = clientInputFromBody(body ?? {});
   const { data: row, error } = await db.from("clientes").insert(data).select("*").single();
   if (error) throw new Error(error.message);
-  return {
-    id: Number(row.id),
-    nombre: row.nombre,
-    telefono: row.telefono ?? null,
-    identificacion: row.identificacion ?? null,
-    email: row.email ?? null,
-    direccion: row.direccion ?? null,
-    texto_cliente: row.texto_cliente ?? null,
-    notas: row.notas ?? null,
-  };
+  return clientRowOut(row);
+}
+
+export async function updateClient(db: SupabaseClient, clientId: number, body: Record<string, unknown>) {
+  const data = clientInputFromBody(body ?? {});
+  const { data: row, error } = await db.from("clientes").update(data).eq("id", clientId).select("*").maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!row) throw new Error("Cliente no encontrado");
+  return clientRowOut(row);
 }
 
 export function parseClientRequest(body: Record<string, unknown>) {
