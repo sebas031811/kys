@@ -1,4 +1,5 @@
 import { api } from "../api.js";
+import { accountOptions } from "../accounts.js";
 import { money, escHtml, tableScroll } from "../format.js";
 import { wireDataTable } from "../table-tools.js";
 import { state, render } from "../app-context.js";
@@ -11,6 +12,7 @@ export async function viewVendedores(root, focusId) {
   }
 
   const users = await api("/api/auth/users");
+  const accounts = await api("/api/accounts");
   const sellers = users.filter((u) => u.rol === "seller");
   const selectedUser = focusId ? users.find((u) => Number(u.id) === Number(focusId)) : sellers[0];
   const selectedId = selectedUser?.id;
@@ -37,10 +39,10 @@ export async function viewVendedores(root, focusId) {
     const data = await api(`/api/vendedores/${selectedId}/comision`);
     const r = data.resumen || {};
     const pagos = (data.pagos || [])
-      .map(
-        (p) =>
-          `<tr><td>${escHtml(p.fecha_pago || "—")}</td><td>${money(p.monto)}</td><td>${escHtml(p.notas || "")}</td></tr>`,
-      )
+      .map((p) => {
+        const cuenta = accounts.find((a) => Number(a.id) === Number(p.cuenta_pago_id));
+        return `<tr><td>${escHtml(p.fecha_pago || "—")}</td><td>${money(p.monto)}</td><td>${escHtml(cuenta?.nombre || "—")}</td><td>${escHtml(p.notas || "")}</td></tr>`;
+      })
       .join("");
     detailHtml = `<h2>${escHtml(data.vendedor.nombre_visible)}</h2>
       <p class="muted">Rol: ${escHtml(rolLabel(data.vendedor.rol))} · Valor pagado (en perfil): <strong>${money(data.vendedor.valor_pagado ?? 0)}</strong></p>
@@ -54,13 +56,14 @@ export async function viewVendedores(root, focusId) {
       <p class="muted">Pendiente de pago: <strong>${money(r.comision_pendiente_pago)}</strong></p>
       <h3>Registrar pago de comisión</h3>
       <form id="pagoComForm">
-        <label>Monto<input name="monto" type="number" required/></label>
+        <label>Monto<input name="monto" type="number" required min="1" step="1"/></label>
+        <label>Cuenta (de donde sale)<select name="cuenta_pago_id" required><option value="">—</option>${accountOptions(accounts, "")}</select></label>
         <label>Fecha<input name="fecha_pago" type="date"/></label>
         <label>Notas<input name="notas"/></label>
         <button type="submit">Registrar pago</button>
       </form>
       <h3>Historial de pagos</h3>
-      ${tableScroll(`<table class="data-table"><thead><tr><th>Fecha</th><th>Monto</th><th>Notas</th></tr></thead><tbody>${pagos || "<tr><td colspan=3 class=muted>Sin pagos</td></tr>"}</tbody></table>`)}`;
+      ${tableScroll(`<table class="data-table"><thead><tr><th>Fecha</th><th>Monto</th><th>Cuenta</th><th>Notas</th></tr></thead><tbody>${pagos || "<tr><td colspan=4 class=muted>Sin pagos</td></tr>"}</tbody></table>`)}`;
   } else if (selectedId && !selectedIsSeller) {
     detailHtml = `<h2>${escHtml(selectedUser.nombre_visible)}</h2>
       <p class="muted">Rol: <strong>${escHtml(rolLabel(selectedUser.rol))}</strong>. Los administradores no reciben comisión por ventas.</p>`;
@@ -83,10 +86,16 @@ export async function viewVendedores(root, focusId) {
       e.preventDefault();
       const fd = new FormData(pagoForm);
       try {
+        const cuentaPago = fd.get("cuenta_pago_id");
+        if (!cuentaPago) {
+          alert("Selecciona la cuenta de donde sale el pago");
+          return;
+        }
         await api(`/api/vendedores/${selectedId}/pagos-comision`, {
           method: "POST",
           body: JSON.stringify({
             monto: Number(fd.get("monto")),
+            cuenta_pago_id: Number(cuentaPago),
             fecha_pago: fd.get("fecha_pago") || undefined,
             notas: fd.get("notas") || undefined,
           }),

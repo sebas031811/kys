@@ -5,7 +5,7 @@ import { state, loadUser, setRender } from "./app-context.js";
 import { el, navHtml, wireNavLinks } from "./dom.js";
 import { applyThemeFromUser, wireThemeToggle } from "./theme.js";
 import { viewLogin } from "./views/login.js";
-import { viewDashboard } from "./views/dashboard.js";
+import { viewDashboard, teardownDashboard } from "./views/dashboard.js";
 import { viewSales, viewSaleDetail, viewNewSale } from "./views/sales.js";
 import { viewClients } from "./views/clients.js";
 import { viewAccounts } from "./views/accounts-page.js";
@@ -41,7 +41,9 @@ async function render() {
                 : "dashboard";
 
   closeModal();
+  teardownDashboard();
   const app = document.getElementById("app");
+  app.classList.toggle("dash-view", route === "dashboard" && !!state.user && route !== "login");
   app.innerHTML = navHtml();
   wireNavLinks(app);
   wireThemeToggle(app);

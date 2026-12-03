@@ -146,6 +146,9 @@ export async function listAccountsSummary(db: SupabaseClient) {
   const { data: sales } = await db.from("ventas").select("id, valor, cuenta_compra_id, estado_registro, producto, fecha_venta").neq("estado_registro", "cotizacion");
   const { data: payments } = await db.from("pagos").select("id, monto, cuenta_cobro_id, venta_id, fecha_pago, notas");
   const { data: transfers } = await db.from("transferencias_cuenta").select("id, monto, cuenta_origen_id, cuenta_destino_id, fecha, notas");
+  const { data: comisionPagos } = await db
+    .from("pagos_comision_vendedor")
+    .select("id, monto, cuenta_pago_id, vendedor_id, fecha_pago, notas");
 
   const accountNameById = new Map(accounts.map((a) => [a.id, a.nombre]));
 
@@ -180,6 +183,29 @@ export async function listAccountsSummary(db: SupabaseClient) {
       fecha: p.fecha_pago ?? "",
       referencia: `Pago #${p.id} (venta ${p.venta_id})`,
       descripcion: p.notas ?? "",
+    });
+  });
+
+  const vendedorNameById = new Map<number, string>();
+  const vendedorIds = [...new Set((comisionPagos ?? []).map((p) => Number(p.vendedor_id)).filter(Boolean))];
+  if (vendedorIds.length > 0) {
+    const { data: vendedores } = await db.from("usuarios").select("id, nombre_visible").in("id", vendedorIds);
+    (vendedores ?? []).forEach((v) => vendedorNameById.set(Number(v.id), String(v.nombre_visible ?? v.id)));
+  }
+
+  (comisionPagos ?? []).forEach((p) => {
+    const accId = Number(p.cuenta_pago_id);
+    if (!accId) return;
+    const amt = num(p.monto);
+    purchasedByAccount[accId] = (purchasedByAccount[accId] || 0) + amt;
+    const vendName = vendedorNameById.get(Number(p.vendedor_id)) ?? p.vendedor_id;
+    movimientos.push({
+      cuenta_id: idToCanonical.get(accId) ?? accId,
+      tipo: "comision",
+      monto: amt,
+      fecha: p.fecha_pago ?? "",
+      referencia: `Comisión #${p.id} (vendedor ${p.vendedor_id})`,
+      descripcion: `Pago comisión — ${vendName}${p.notas ? ` — ${p.notas}` : ""}`,
     });
   });
 

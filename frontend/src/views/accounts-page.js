@@ -14,8 +14,13 @@ function accountTypeLabel(t) {
 
 function movementMeta(m) {
   const tipo = m.tipo || m.kind;
-  if (tipo === "compra" || tipo === "purchase" || tipo === "transferencia_salida") {
-    const label = String(tipo).startsWith("transferencia") ? "Transferencia (salida)" : "Compra";
+  if (tipo === "compra" || tipo === "purchase" || tipo === "transferencia_salida" || tipo === "comision") {
+    const label =
+      tipo === "comision"
+        ? "Comisión"
+        : String(tipo).startsWith("transferencia")
+          ? "Transferencia (salida)"
+          : "Compra";
     return { label, sign: "−" };
   }
   if (tipo === "cobro" || tipo === "collection" || tipo === "transferencia_entrada") {

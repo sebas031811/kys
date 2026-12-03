@@ -292,68 +292,261 @@ export async function patchSale(db: SupabaseClient, me: ReturnType<typeof userOu
   return getSale(db, me, saleId);
 }
 
+type DashboardMoraCliente = {
+  cliente_id: number;
+  cliente_nombre: string;
+  monto_mora: number;
+  cuotas_vencidas: number;
+  dias_mora_max: number;
+  num_ventas: number;
+};
+
+function buildDashboardCobros(
+  list: Record<string, unknown>[],
+  allCuotas: Record<string, unknown>[],
+  clientById: Record<number, Record<string, unknown>>,
+  todayStr: string,
+  untilStr: string,
+) {
+  const saleIds = new Set(list.map((s) => Number(s.id)));
+  const moraByCliente: Record<number, DashboardMoraCliente> = {};
+  const proximos_cobros: Record<string, unknown>[] = [];
+
+  list.forEach((s) => {
+    (allCuotas ?? [])
+      .filter((c) => saleIds.has(Number(c.venta_id)) && Number(c.venta_id) === Number(s.id))
+      .forEach((row) => {
+        const inst = installmentOut(row);
+        if (inst.estado === "pagada") return;
+        const dueRaw = inst.fecha_vencimiento ? String(inst.fecha_vencimiento).slice(0, 10) : "";
+        if (!dueRaw) return;
+        const client = clientById[Number(s.cliente_id)];
+        const saldoCuota = Math.max(num(inst.monto) - num(inst.monto_pagado), 0);
+        if (saldoCuota <= 0) return;
+
+        const item = {
+          venta_id: s.id,
+          cliente_nombre: String(client?.nombre ?? ""),
+          producto: s.producto,
+          numero_cuota: inst.numero_cuota,
+          monto: saldoCuota,
+          fecha_vencimiento: dueRaw,
+        };
+
+        if (dueRaw < todayStr) {
+          const cid = Number(s.cliente_id);
+          if (!moraByCliente[cid]) {
+            moraByCliente[cid] = {
+              cliente_id: cid,
+              cliente_nombre: item.cliente_nombre,
+              monto_mora: 0,
+              cuotas_vencidas: 0,
+              dias_mora_max: 0,
+              num_ventas: 0,
+            };
+          }
+          const agg = moraByCliente[cid];
+          agg.monto_mora += saldoCuota;
+          agg.cuotas_vencidas += 1;
+          const days = Math.floor(
+            (Date.parse(`${todayStr}T12:00:00Z`) - Date.parse(`${dueRaw}T12:00:00Z`)) / 86_400_000,
+          );
+          if (days > agg.dias_mora_max) agg.dias_mora_max = days;
+        } else if (dueRaw <= untilStr) {
+          proximos_cobros.push(item);
+        }
+      });
+  });
+
+  const ventaCountByCliente: Record<number, Set<number>> = {};
+  list.forEach((s) => {
+    const cid = Number(s.cliente_id);
+    if (!ventaCountByCliente[cid]) ventaCountByCliente[cid] = new Set();
+    ventaCountByCliente[cid].add(Number(s.id));
+  });
+  const clientes_en_mora = Object.values(moraByCliente)
+    .map((m) => ({
+      ...m,
+      monto_mora: Math.round(m.monto_mora * 100) / 100,
+      num_ventas: ventaCountByCliente[m.cliente_id]?.size ?? 0,
+    }))
+    .sort((a, b) => b.monto_mora - a.monto_mora);
+
+  proximos_cobros.sort((a, b) => String(a.fecha_vencimiento).localeCompare(String(b.fecha_vencimiento)));
+
+  return { clientes_en_mora, proximos_cobros };
+}
+
+function last12MonthKeys(): string[] {
+  const months: string[] = [];
+  const now = new Date();
+  for (let i = 11; i >= 0; i -= 1) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const m = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    months.push(m);
+  }
+  return months;
+}
+
+function buildTendenciaMensual(
+  list: Record<string, unknown>[],
+  pagos: Record<string, unknown>[],
+) {
+  const months = last12MonthKeys();
+  const vendido: Record<string, number> = {};
+  const recaudado: Record<string, number> = {};
+  months.forEach((m) => {
+    vendido[m] = 0;
+    recaudado[m] = 0;
+  });
+
+  list.forEach((s) => {
+    const raw = s.fecha_venta ? String(s.fecha_venta).slice(0, 7) : "";
+    if (raw && vendido[raw] != null) vendido[raw] += num(s.total);
+  });
+
+  pagos.forEach((p) => {
+    const raw = p.fecha_pago ? String(p.fecha_pago).slice(0, 7) : "";
+    if (raw && recaudado[raw] != null) recaudado[raw] += num(p.monto);
+  });
+
+  return months.map((mes) => ({
+    mes,
+    vendido: Math.round(vendido[mes]),
+    recaudado: Math.round(recaudado[mes]),
+  }));
+}
+
+function buildCobrosAgenda(
+  proximos_cobros: Record<string, unknown>[],
+  todayStr: string,
+) {
+  const byDate: Record<string, { monto: number; vencido: boolean }> = {};
+  proximos_cobros.forEach((row) => {
+    const fecha = String(row.fecha_vencimiento ?? "").slice(0, 10);
+    if (!fecha) return;
+    if (!byDate[fecha]) byDate[fecha] = { monto: 0, vencido: fecha < todayStr };
+    byDate[fecha].monto += num(row.monto);
+  });
+  return Object.entries(byDate)
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([fecha, v]) => ({ fecha, monto: Math.round(v.monto * 100) / 100, vencido: v.vencido }));
+}
+
+function buildVentasPorAsesor(
+  list: Record<string, unknown>[],
+  nombres: Record<number, string>,
+) {
+  const bySeller: Record<number, { vendedor_id: number; nombre: string; num_ventas: number; total_vendido: number }> =
+    {};
+  list.forEach((s) => {
+    const vid = s.vendedor_id != null ? Number(s.vendedor_id) : 0;
+    if (!bySeller[vid]) {
+      bySeller[vid] = {
+        vendedor_id: vid,
+        nombre: nombres[vid] ?? (vid ? `Asesor #${vid}` : "Sin asesor"),
+        num_ventas: 0,
+        total_vendido: 0,
+      };
+    }
+    bySeller[vid].num_ventas += 1;
+    bySeller[vid].total_vendido += num(s.total);
+  });
+  return Object.values(bySeller).sort((a, b) => b.total_vendido - a.total_vendido);
+}
+
 export async function sellerDashboard(
   db: SupabaseClient,
   me: ReturnType<typeof userOut>,
   vendedorId: number | null = null,
 ) {
+  const vistaGlobal = me.rol === "admin" && vendedorId == null;
   let targetId = me.id;
-  if (vendedorId != null) {
-    if (me.rol !== "admin" && vendedorId !== me.id) throw new Error("Acceso denegado");
+  if (me.rol === "seller") {
+    if (vendedorId != null && vendedorId !== me.id) throw new Error("Acceso denegado");
+    targetId = me.id;
+  } else if (vendedorId != null) {
     targetId = vendedorId;
   }
 
-  const { data: vendedorRow } = await db.from("usuarios").select("*").eq("id", targetId).maybeSingle();
-
-  let vq = db.from("ventas").select("*").eq("estado_registro", "venta").eq("vendedor_id", targetId);
-  const { data: sales } = await vq;
+  let listQuery = db.from("ventas").select("*").eq("estado_registro", "venta");
+  if (!vistaGlobal) listQuery = listQuery.eq("vendedor_id", targetId);
+  const { data: sales } = await listQuery;
   const list = sales ?? [];
+
+  let total_vendido = 0;
   let total_recuperado = 0;
   let total_pendiente = 0;
   list.forEach((s) => {
+    total_vendido += num(s.total);
     total_recuperado += num(s.valor_abonado);
     total_pendiente += num(s.pendiente);
   });
 
-  const { data: allCuotas } = await db.from("cuotas").select("*");
+  const saleIds = list.map((s) => Number(s.id));
+  let allCuotas: Record<string, unknown>[] = [];
+  let pagosVentas: Record<string, unknown>[] = [];
+  if (saleIds.length) {
+    const [{ data: cuotasRows }, { data: pagosRows }] = await Promise.all([
+      db.from("cuotas").select("*").in("venta_id", saleIds),
+      db.from("pagos").select("venta_id, monto, fecha_pago").in("venta_id", saleIds),
+    ]);
+    allCuotas = cuotasRows ?? [];
+    pagosVentas = pagosRows ?? [];
+  }
   const { data: allClientes } = await db.from("clientes").select("*");
+  const { data: usuarios } = await db.from("usuarios").select("id, nombre_visible");
   const clientById: Record<number, Record<string, unknown>> = {};
   (allClientes ?? []).forEach((c) => { clientById[Number(c.id)] = c; });
+  const nombresAsesor: Record<number, string> = {};
+  (usuarios ?? []).forEach((u) => { nombresAsesor[Number(u.id)] = String(u.nombre_visible ?? ""); });
 
+  const todayStr = new Date().toISOString().slice(0, 10);
   const until = new Date();
   until.setDate(until.getDate() + 30);
   const untilStr = until.toISOString().slice(0, 10);
-  const proximas_cuotas: Record<string, unknown>[] = [];
+  const { clientes_en_mora, proximos_cobros } = buildDashboardCobros(
+    list,
+    allCuotas ?? [],
+    clientById,
+    todayStr,
+    untilStr,
+  );
+  const proximas_cuotas = proximos_cobros.slice(0, 50);
+  const ventas_por_asesor = vistaGlobal
+    ? buildVentasPorAsesor(list, nombresAsesor)
+    : [];
+  const tendencia_mensual = buildTendenciaMensual(list, pagosVentas);
+  const cobros_agenda = buildCobrosAgenda(proximos_cobros, todayStr);
 
-  list.forEach((s) => {
-    (allCuotas ?? []).filter((c) => Number(c.venta_id) === Number(s.id)).forEach((row) => {
-      const inst = installmentOut(row);
-      if (inst.estado === "pagada") return;
-      if (inst.fecha_vencimiento && String(inst.fecha_vencimiento) > untilStr) return;
-      const client = clientById[Number(s.cliente_id)];
-      proximas_cuotas.push({
-        venta_id: s.id,
-        cliente_nombre: client?.nombre ?? "",
-        producto: s.producto,
-        numero_cuota: inst.numero_cuota,
-        monto: inst.monto,
-        fecha_vencimiento: inst.fecha_vencimiento,
-      });
-    });
-  });
-  proximas_cuotas.sort((a, b) => String(a.fecha_vencimiento).localeCompare(String(b.fecha_vencimiento)));
-
-  const comisionPagada = await readComisionPagadaUsuario(db, targetId);
+  let nombre_vendedor = me.nombre_visible;
+  let comisionPagada = 0;
+  if (vistaGlobal) {
+    nombre_vendedor = "Resumen general";
+    comisionPagada = 0;
+  } else {
+    const { data: vendedorRow } = await db.from("usuarios").select("*").eq("id", targetId).maybeSingle();
+    nombre_vendedor = String(vendedorRow?.nombre_visible ?? me.nombre_visible);
+    comisionPagada = await readComisionPagadaUsuario(db, targetId);
+  }
   const comision = computeCommissionSummary(list, comisionPagada);
 
   return {
-    vendedor_id: targetId,
-    nombre_vendedor: vendedorRow?.nombre_visible ?? me.nombre_visible,
+    vista_global: vistaGlobal,
+    solo_propias: me.rol === "seller",
+    vendedor_id: vistaGlobal ? null : targetId,
+    nombre_vendedor,
     valor_pagado: comisionPagada,
+    total_vendido,
     total_recuperado,
     total_pendiente,
     num_ventas: list.length,
-    proximas_cuotas: proximas_cuotas.slice(0, 50),
+    ventas_por_asesor,
+    tendencia_mensual,
+    cobros_agenda,
+    clientes_en_mora: clientes_en_mora.slice(0, 50),
+    proximos_cobros: proximas_cuotas,
+    proximas_cuotas,
     comision,
   };
 }

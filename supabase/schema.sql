@@ -104,6 +104,7 @@ create table if not exists pagos_comision_vendedor (
   monto numeric not null,
   fecha_pago date,
   notas text,
+  cuenta_pago_id bigint references cuentas (id),
   registrado_por_id bigint references usuarios (id)
 );
 

@@ -67,6 +67,7 @@ function pagoComisionOut(row: Record<string, unknown>) {
     monto: num(row.monto),
     fecha_pago: row.fecha_pago ?? null,
     notas: row.notas ?? null,
+    cuenta_pago_id: row.cuenta_pago_id ? Number(row.cuenta_pago_id) : null,
     registrado_por_id: row.registrado_por_id ? Number(row.registrado_por_id) : null,
   };
 }
@@ -92,15 +93,26 @@ export async function recordPagoComisionVendedor(
   const monto = num(body.monto);
   if (monto <= 0) throw new Error("Monto inválido");
 
-  const { data: vendedor, error: ve } = await db.from("usuarios").select("id, rol").eq("id", vendedorId).maybeSingle();
+  const { data: vendedor, error: ve } = await db
+    .from("usuarios")
+    .select("id, rol, nombre_visible")
+    .eq("id", vendedorId)
+    .maybeSingle();
   if (ve || !vendedor) throw new Error("Vendedor no encontrado");
   if (vendedor.rol !== "seller") throw new Error("El usuario no es vendedor");
+
+  const cuentaPagoId = Number(body.cuenta_pago_id ?? body.payment_account_id);
+  if (!cuentaPagoId) throw new Error("Cuenta de pago requerida");
+  const { data: cuenta, error: ce } = await db.from("cuentas").select("id").eq("id", cuentaPagoId).maybeSingle();
+  if (ce?.message) throw new Error(ce.message);
+  if (!cuenta) throw new Error("Cuenta no encontrada");
 
   const { data: inserted, error: pe } = await db.from("pagos_comision_vendedor").insert({
     vendedor_id: vendedorId,
     monto,
     fecha_pago: body.fecha_pago ?? new Date().toISOString().slice(0, 10),
     notas: body.notas ?? null,
+    cuenta_pago_id: cuentaPagoId,
     registrado_por_id: me.id,
   }).select("*").single();
   if (pe) throw new Error(pe.message);
