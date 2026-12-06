@@ -45,7 +45,7 @@ function saleRowActionsCell(s) {
   const payBtn = isVenta
     ? `<button type="button" class="icon-btn pay-row-btn" data-sale-id="${s.id}" aria-label="Registrar cobro" title="Registrar cobro">${ICON_PAY}</button>`
   : `<span class="sale-row-icons__empty muted" aria-hidden="true">—</span>`;
-  return `<td class="sale-row-icons" data-label="Acciones">${payBtn}${ICON_CHEVRON}</td>`;
+  return `<td class="sale-row-icons">${payBtn}${ICON_CHEVRON}</td>`;
 }
 
 function wireSaleListRows(root, sales, accOpts, today) {
@@ -329,7 +329,7 @@ export async function viewSales(root) {
       const ultHtml = ultPago === "—" ? `<span class="muted">—</span>` : escHtml(ultPago);
       const isVenta = s.estado_registro === "venta";
       const actions = saleRowActionsCell(s);
-      const venceCell = showVenceCol ? `<td data-label="Cuotas en rango">${proxHtml}</td>` : "";
+      const venceCell = showVenceCol ? `<td>${proxHtml}</td>` : "";
       const vendedorName =
         s.vendedor?.nombre_visible ||
         (state.user && s.vendedor_id === state.user.id ? state.user.nombre_visible : "");
@@ -357,12 +357,12 @@ export async function viewSales(root) {
         data-dia="${escAttr(String(s.fecha_cuota ?? ""))}"
         data-ult-pago="${escAttr(s.fecha_ultimo_pago || "")}"
         data-pendiente="${Number(s.pendiente) || 0}"
-      ><td data-label="Estado">${estadoTxt}</td><td data-label="Fecha">${escHtml(fechaDisplay)}</td><td data-label="Cliente">${escHtml(clienteNombre)}</td><td data-label="Producto">${escHtml(s.producto || "")}</td><td data-label="Vendedor">${vendedorHtml}</td><td class="num" data-label="Cuotas">${cuotasHtml}</td><td class="num" data-label="Valor cuota">${money(cuotaValor)}</td>${venceCell}<td class="num" data-label="Día pago">${escHtml(diaCell)}</td><td data-label="Últ. pago">${ultHtml}</td><td class="num" data-label="Pendiente">${money(s.pendiente)}</td>${actions}</tr>`;
+      ><td>${estadoTxt}</td><td class="col-fecha">${escHtml(fechaDisplay)}</td><td class="col-cliente">${escHtml(clienteNombre)}</td><td>${escHtml(s.producto || "")}</td><td class="col-mob-hide">${vendedorHtml}</td><td class="num">${cuotasHtml}</td><td class="num">${money(cuotaValor)}</td>${venceCell}<td class="num col-mob-hide">${escHtml(diaCell)}</td><td class="col-mob-hide">${ultHtml}</td><td class="num">${money(s.pendiente)}</td>${actions}</tr>`;
     })
     .join("");
   const colspan = showVenceCol ? 12 : 11;
   const venceHead = showVenceCol
-    ? `<th class="th-sortable" data-sort="prox-vence" tabindex="0" role="button">Cuotas en rango</th>`
+    ? `<th class="th-sortable" data-sort="prox-vence" tabindex="0" role="button"><span class="th-lg">Cuotas en rango</span><span class="th-sm">Rango</span></th>`
     : "";
   root.appendChild(
     el(`<div class="card"><div class="card-head"><h1>Ventas y cotizaciones</h1>
@@ -384,18 +384,18 @@ export async function viewSales(root) {
     ${dueHint}
     ${completadasHint}
     <p class="muted sales-dia-hint">Toca o haz clic en una fila para abrir el detalle. El icono $ registra un cobro sin salir de la lista.</p>
-    ${tableScroll(`<table class="data-table data-table--stack sales-table"><thead><tr>
-      <th class="th-sortable" data-sort="estado" tabindex="0" role="button">Estado</th>
+    ${tableScroll(`<table class="data-table sales-table"><thead><tr>
+      <th class="th-sortable" data-sort="estado" tabindex="0" role="button"><span class="th-lg">Estado</span><span class="th-sm">Est.</span></th>
       <th class="th-sortable" data-sort="fecha" tabindex="0" role="button">Fecha</th>
       <th class="th-sortable" data-sort="cliente" tabindex="0" role="button">Cliente</th>
       <th class="th-sortable" data-sort="producto" tabindex="0" role="button">Producto</th>
-      <th class="th-sortable" data-sort="vendedor" tabindex="0" role="button">Vendedor</th>
+      <th class="th-sortable col-mob-hide" data-sort="vendedor" tabindex="0" role="button">Vendedor</th>
       <th class="th-sortable" data-sort="cuotas" tabindex="0" role="button">Cuotas</th>
-      <th class="th-sortable" data-sort="valor-cuota" data-sort-type="number" tabindex="0" role="button">Valor cuota</th>
+      <th class="th-sortable" data-sort="valor-cuota" data-sort-type="number" tabindex="0" role="button"><span class="th-lg">Valor cuota</span><span class="th-sm">Cuota</span></th>
       ${venceHead}
-      <th class="th-sortable" data-sort="dia" tabindex="0" role="button">Día pago</th>
-      <th class="th-sortable" data-sort="ult-pago" tabindex="0" role="button">Últ. pago</th>
-      <th class="th-sortable" data-sort="pendiente" data-sort-type="number" tabindex="0" role="button">Pendiente</th>
+      <th class="th-sortable col-mob-hide" data-sort="dia" tabindex="0" role="button">Día pago</th>
+      <th class="th-sortable col-mob-hide" data-sort="ult-pago" tabindex="0" role="button">Últ. pago</th>
+      <th class="th-sortable" data-sort="pendiente" data-sort-type="number" tabindex="0" role="button"><span class="th-lg">Pendiente</span><span class="th-sm">Pend.</span></th>
       <th class="sale-row-icons"><span class="sr-only">Cobro rápido</span></th>
     </tr></thead><tbody>${rows || `<tr><td colspan=${colspan} class=muted>Sin registros</td></tr>`}</tbody></table>`)}</div>`)
   );
@@ -426,7 +426,7 @@ export async function viewSaleDetail(root, id) {
     .sort((a, b) => a.numero_cuota - b.numero_cuota)
     .map(
       (i) =>
-        `<tr data-numero="${i.numero_cuota}" data-vence="${escAttr(i.fecha_vencimiento || "")}" data-valor="${Number(i.monto) || 0}" data-estado="${escAttr(instStatusLabel(i.estado))}" data-fecha-pago="${escAttr(i.fecha_pago || "")}" data-abonado="${Number(i.monto_pagado) || 0}"><td data-label="#">${i.numero_cuota === 0 ? "Inicial (0)" : i.numero_cuota}</td><td data-label="Vence">${i.fecha_vencimiento || "—"}</td><td class="num" data-label="Valor">${money(i.monto)}</td><td data-label="Estado">${instStatusLabel(i.estado)}</td><td data-label="Fecha pago">${i.fecha_pago || "—"}</td><td class="num" data-label="Abonado">${money(i.monto_pagado)}</td></tr>`,
+        `<tr data-numero="${i.numero_cuota}" data-vence="${escAttr(i.fecha_vencimiento || "")}" data-valor="${Number(i.monto) || 0}" data-estado="${escAttr(instStatusLabel(i.estado))}" data-fecha-pago="${escAttr(i.fecha_pago || "")}" data-abonado="${Number(i.monto_pagado) || 0}"><td>${i.numero_cuota === 0 ? "Inicial (0)" : i.numero_cuota}</td><td>${i.fecha_vencimiento || "—"}</td><td class="num">${money(i.monto)}</td><td>${instStatusLabel(i.estado)}</td><td>${i.fecha_pago || "—"}</td><td class="num">${money(i.monto_pagado)}</td></tr>`,
     )
     .join("");
   const accOpts = accountOptions(accounts, null);
@@ -452,7 +452,7 @@ export async function viewSaleDetail(root, id) {
     ? ""
     : `<div class="card"><h2>Cuotas</h2>
     <p class="muted">${saleCuotasLine(sale)}</p>
-    ${tableScroll(`<table class="data-table data-table--stack"><thead><tr>
+    ${tableScroll(`<table class="data-table"><thead><tr>
       <th class="th-sortable" data-sort="numero" data-sort-type="number" tabindex="0" role="button">#</th>
       <th class="th-sortable" data-sort="vence" tabindex="0" role="button">Vence</th>
       <th class="th-sortable" data-sort="valor" data-sort-type="number" tabindex="0" role="button">Valor</th>
@@ -471,7 +471,7 @@ export async function viewSaleDetail(root, id) {
   const payRows = [...(sale.pagos || [])]
     .map(
       (p) =>
-        `<tr data-pay-id="${p.id}"><td data-label="Fecha">${p.fecha_pago || "—"}</td><td class="num" data-label="Valor">${money(p.monto)}</td><td data-label="Cuenta cobro">${escHtml(accounts.find((a) => a.id === p.cuenta_cobro_id)?.nombre || "—")}</td><td data-label="Notas">${escHtml(p.notas || "")}</td><td class="actions-cell" data-label="Acciones">${payActionBtns(p.id)}</td></tr>`,
+        `<tr data-pay-id="${p.id}"><td>${p.fecha_pago || "—"}</td><td class="num">${money(p.monto)}</td><td>${escHtml(accounts.find((a) => a.id === p.cuenta_cobro_id)?.nombre || "—")}</td><td>${escHtml(p.notas || "")}</td><td class="actions-cell">${payActionBtns(p.id)}</td></tr>`,
     )
     .join("");
   const paymentsHint = isAdmin
@@ -481,7 +481,7 @@ export async function viewSaleDetail(root, id) {
     ? ""
     : `<div class="card"><h2>Abonos registrados</h2>
     <p class="muted">${paymentsHint}</p>
-    ${tableScroll(`<table class="data-table data-table--stack"><thead><tr><th>Fecha</th><th>Valor</th><th>Cuenta cobro</th><th>Notas</th><th></th></tr></thead>
+    ${tableScroll(`<table class="data-table"><thead><tr><th>Fecha</th><th>Valor</th><th>Cuenta cobro</th><th>Notas</th><th></th></tr></thead>
     <tbody>${payRows || "<tr><td colspan=5 class=muted>Sin abonos</td></tr>"}</tbody></table>`)}</div>`;
 
   root.appendChild(

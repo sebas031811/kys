@@ -655,6 +655,10 @@ button.secondary {
   gap: 0.75rem;
 }
 
+th .th-sm {
+  display: none;
+}
+
 @media (max-width: 640px) {
   #app {
     padding: 0.75rem;
@@ -699,129 +703,92 @@ button.secondary {
     grid-template-columns: 1fr;
   }
 
-  .table-scroll:has(.data-table--stack) {
-    overflow-x: visible;
-    -webkit-overflow-scrolling: auto;
+  .card {
+    padding: 0.85rem 0.55rem;
   }
 
-  .table-scroll:has(.data-table--stack) table {
-    min-width: 0;
-  }
-
-  .data-table--stack thead {
+  th .th-lg {
     display: none;
   }
 
-  .data-table--stack tbody tr:not(:has(td[colspan])) {
-    display: block;
-    margin-bottom: 0.65rem;
-    padding: 0.5rem 0.75rem;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    background: var(--surface);
+  th .th-sm {
+    display: inline;
   }
 
-  .data-table--stack tbody tr:not(:has(td[colspan])) td {
-    display: grid;
-    grid-template-columns: minmax(6.25rem, 36%) 1fr;
-    gap: 0.25rem 0.65rem;
-    align-items: baseline;
-    padding: 0.4rem 0;
-    border-bottom: 1px solid var(--border);
-    text-align: right;
+  .col-mob-hide {
+    display: none;
   }
 
-  .data-table--stack tbody tr:not(:has(td[colspan])) td:last-child {
-    border-bottom: none;
+  .table-scroll {
+    overflow-x: visible;
+    margin-left: -0.15rem;
+    margin-right: -0.15rem;
   }
 
-  .data-table--stack tbody tr:not(:has(td[colspan])) td::before {
-    content: attr(data-label);
-    text-align: left;
-    font-size: 0.76rem;
+  .table-scroll table {
+    min-width: 0;
+    width: 100%;
+    table-layout: fixed;
+    font-size: 0.72rem;
+  }
+
+  .table-scroll th,
+  .table-scroll td {
+    padding: 0.35rem 0.2rem;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    vertical-align: top;
+  }
+
+  th.th-sortable {
+    white-space: normal;
+    line-height: 1.2;
+    font-size: 0.68rem;
+  }
+
+  th.th-sortable::after {
+    font-size: 0.65rem;
+  }
+
+  td.num {
+    white-space: normal;
+    font-size: 0.7rem;
+    line-height: 1.25;
+  }
+
+  .sales-table .col-cliente {
     font-weight: 600;
-    color: var(--muted);
-    line-height: 1.35;
   }
 
-  .data-table--stack tbody tr:not(:has(td[colspan])) td[data-label=""]::before,
-  .data-table--stack tbody tr:not(:has(td[colspan])) td:not([data-label])::before {
-    content: none;
+  .sales-table .col-fecha {
+    font-size: 0.68rem;
   }
 
-  .data-table--stack tbody tr:not(:has(td[colspan])) td.sale-row-icons {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    align-items: center;
-    gap: 0.35rem;
-    text-align: right;
+  .sale-row-icons {
+    width: 2.35rem;
+    padding-left: 0.1rem;
+    padding-right: 0.1rem;
   }
 
-  .data-table--stack tbody tr:not(:has(td[colspan])) td.sale-row-icons::before {
-    margin-right: auto;
-    flex: 1 1 auto;
+  .sale-row-chevron {
+    display: none;
   }
 
-  .data-table--stack tbody tr:not(:has(td[colspan])) td.actions-cell {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 0.35rem;
-    text-align: right;
+  .icon-btn {
+    width: 1.85rem;
+    height: 1.85rem;
   }
 
-  .data-table--stack tbody tr:not(:has(td[colspan])) td.actions-cell::before {
-    margin-right: auto;
-    flex: 1 1 100%;
-    text-align: left;
+  .icon-btn__svg {
+    width: 17px;
+    height: 17px;
   }
 
-  .data-table--stack tbody tr:not(:has(td[colspan])) td.actions-cell button {
+  .actions-cell button {
     width: auto;
     margin: 0;
-    flex: 1 1 calc(50% - 0.2rem);
-    min-width: 7rem;
-  }
-
-  .sales-table tbody tr.sale-row--clickable td[data-label="Cliente"] {
-    font-weight: 600;
-    text-align: left;
-    color: var(--text);
-  }
-
-  .sales-table tbody tr.sale-row--clickable td[data-label="Pendiente"] {
-    font-weight: 700;
-  }
-
-  .sales-table tbody tr.sale-row--clickable .sale-row-chevron {
-    display: none;
-  }
-
-  tr.row-pay-ok td:first-child,
-  tr.row-pay-late td:first-child,
-  tr.row-pay-due td:first-child {
-    box-shadow: none;
-  }
-
-  tr.row-pay-ok {
-    box-shadow: inset 3px 0 0 var(--ok);
-  }
-
-  tr.row-pay-late {
-    box-shadow: inset 3px 0 0 var(--danger);
-  }
-
-  tr.row-pay-due {
-    box-shadow: inset 3px 0 0 var(--warn);
-  }
-
-  .table-scroll:not(:has(.data-table--stack))::before {
-    content: "Desliza → para ver más columnas";
-    display: block;
-    font-size: 0.78rem;
-    color: var(--muted);
-    margin-bottom: 0.35rem;
+    padding: 0.35rem 0.45rem;
+    font-size: 0.72rem;
   }
 }
 
