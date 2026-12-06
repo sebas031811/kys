@@ -75,11 +75,11 @@ export async function viewClients(root) {
   const clients = await getClientes(api);
   root.appendChild(
     el(`<div class="card"><div class="card-head"><h1>Clientes</h1><button type="button" id="openClientModal">Agregar cliente</button></div>
-    ${tableScroll(`<table class="data-table"><thead><tr><th>Nombre</th><th>Teléfono</th><th>Email</th><th>Dirección</th><th></th></tr></thead>
+    ${tableScroll(`<table class="data-table data-table--stack"><thead><tr><th>Nombre</th><th>Teléfono</th><th>Email</th><th>Dirección</th><th></th></tr></thead>
     <tbody>${clients
       .map(
         (c) =>
-          `<tr data-id="${c.id}"><td>${escHtml(c.nombre)}</td><td>${escHtml(c.telefono || "")}</td><td>${escHtml(c.email || "")}</td><td>${escHtml(c.direccion || "")}</td><td><button type="button" class="secondary edit-client-btn" data-id="${c.id}">Editar</button></td></tr>`,
+          `<tr data-id="${c.id}"><td data-label="Nombre">${escHtml(c.nombre)}</td><td data-label="Teléfono">${escHtml(c.telefono || "")}</td><td data-label="Email">${escHtml(c.email || "")}</td><td data-label="Dirección">${escHtml(c.direccion || "")}</td><td data-label=""><button type="button" class="secondary edit-client-btn" data-id="${c.id}">Editar</button></td></tr>`,
       )
       .join("") || `<tr><td colspan="5" class="muted">Sin clientes</td></tr>`}</tbody></table>`)}</div>`),
   );

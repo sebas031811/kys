@@ -656,8 +656,172 @@ button.secondary {
 }
 
 @media (max-width: 640px) {
+  #app {
+    padding: 0.75rem;
+    padding-left: max(0.75rem, env(safe-area-inset-left, 0px));
+    padding-right: max(0.75rem, env(safe-area-inset-right, 0px));
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+  }
+
+  .app-header__title .muted {
+    display: none;
+  }
+
+  .card-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .card-head .dash-actions {
+    margin-bottom: 0;
+  }
+
+  nav {
+    gap: 0.5rem 0.65rem;
+    font-size: 0.88rem;
+  }
+
+  .sales-filter-links {
+    font-size: 0.88rem;
+    line-height: 1.5;
+  }
+
+  .sales-vence-filter label {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+
+  .table-toolbar .table-search {
+    max-width: none;
+  }
+
   .grid2 {
     grid-template-columns: 1fr;
+  }
+
+  .table-scroll:has(.data-table--stack) {
+    overflow-x: visible;
+    -webkit-overflow-scrolling: auto;
+  }
+
+  .table-scroll:has(.data-table--stack) table {
+    min-width: 0;
+  }
+
+  .data-table--stack thead {
+    display: none;
+  }
+
+  .data-table--stack tbody tr:not(:has(td[colspan])) {
+    display: block;
+    margin-bottom: 0.65rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+  }
+
+  .data-table--stack tbody tr:not(:has(td[colspan])) td {
+    display: grid;
+    grid-template-columns: minmax(6.25rem, 36%) 1fr;
+    gap: 0.25rem 0.65rem;
+    align-items: baseline;
+    padding: 0.4rem 0;
+    border-bottom: 1px solid var(--border);
+    text-align: right;
+  }
+
+  .data-table--stack tbody tr:not(:has(td[colspan])) td:last-child {
+    border-bottom: none;
+  }
+
+  .data-table--stack tbody tr:not(:has(td[colspan])) td::before {
+    content: attr(data-label);
+    text-align: left;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--muted);
+    line-height: 1.35;
+  }
+
+  .data-table--stack tbody tr:not(:has(td[colspan])) td[data-label=""]::before,
+  .data-table--stack tbody tr:not(:has(td[colspan])) td:not([data-label])::before {
+    content: none;
+  }
+
+  .data-table--stack tbody tr:not(:has(td[colspan])) td.sale-row-icons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.35rem;
+    text-align: right;
+  }
+
+  .data-table--stack tbody tr:not(:has(td[colspan])) td.sale-row-icons::before {
+    margin-right: auto;
+    flex: 1 1 auto;
+  }
+
+  .data-table--stack tbody tr:not(:has(td[colspan])) td.actions-cell {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.35rem;
+    text-align: right;
+  }
+
+  .data-table--stack tbody tr:not(:has(td[colspan])) td.actions-cell::before {
+    margin-right: auto;
+    flex: 1 1 100%;
+    text-align: left;
+  }
+
+  .data-table--stack tbody tr:not(:has(td[colspan])) td.actions-cell button {
+    width: auto;
+    margin: 0;
+    flex: 1 1 calc(50% - 0.2rem);
+    min-width: 7rem;
+  }
+
+  .sales-table tbody tr.sale-row--clickable td[data-label="Cliente"] {
+    font-weight: 600;
+    text-align: left;
+    color: var(--text);
+  }
+
+  .sales-table tbody tr.sale-row--clickable td[data-label="Pendiente"] {
+    font-weight: 700;
+  }
+
+  .sales-table tbody tr.sale-row--clickable .sale-row-chevron {
+    display: none;
+  }
+
+  tr.row-pay-ok td:first-child,
+  tr.row-pay-late td:first-child,
+  tr.row-pay-due td:first-child {
+    box-shadow: none;
+  }
+
+  tr.row-pay-ok {
+    box-shadow: inset 3px 0 0 var(--ok);
+  }
+
+  tr.row-pay-late {
+    box-shadow: inset 3px 0 0 var(--danger);
+  }
+
+  tr.row-pay-due {
+    box-shadow: inset 3px 0 0 var(--warn);
+  }
+
+  .table-scroll:not(:has(.data-table--stack))::before {
+    content: "Desliza → para ver más columnas";
+    display: block;
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-bottom: 0.35rem;
   }
 }
 
