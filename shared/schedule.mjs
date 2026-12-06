@@ -26,6 +26,17 @@ function addMonthsAnchor(year, monthIndex, months) {
   return { year: y, month: m };
 }
 
+/** seq 1 = anchor month; seq -1 = prior month (no seq 0 in schedules). */
+function monthOffsetForDueSequence(sequence) {
+  if (sequence > 0) return sequence - 1;
+  return sequence;
+}
+
+function advanceDueSequence(seq) {
+  const next = seq + 1;
+  return next === 0 ? 1 : next;
+}
+
 /** Nth calendar due date from anchor month (sequence 1 = first anchor from `base` month). */
 export function nextDueFromRule(base, sequence, period, dueRule) {
   const rule = String(dueRule || "").toLowerCase().trim();
@@ -43,27 +54,16 @@ export function nextDueFromRule(base, sequence, period, dueRule) {
     return formatIsoDate(dayInMonth(year, month, dayNum));
   }
 
-  if (rule.includes("15 de cada mes") || rule === "15") {
-    const { year, month } = addMonthsAnchor(baseYear, baseMonth, sequence - 1);
-    return formatIsoDate(dayInMonth(year, month, 15));
-  }
-
   if (period === "Semanal") {
     const w = new Date(start);
     w.setDate(w.getDate() + (sequence - 1) * 7);
     return formatIsoDate(w);
   }
 
-  if (sequence < 1) {
-    const { year, month } = addMonthsAnchor(baseYear, baseMonth, sequence - 1);
-    if (rule.includes("15 de cada mes") || rule === "15") {
-      return formatIsoDate(dayInMonth(year, month, 15));
-    }
-    return formatIsoDate(dayInMonth(year, month, 30));
-  }
-
-  const { year, month } = addMonthsAnchor(baseYear, baseMonth, sequence - 1);
-  return formatIsoDate(dayInMonth(year, month, 30));
+  const monthOffset = monthOffsetForDueSequence(sequence);
+  const { year, month } = addMonthsAnchor(baseYear, baseMonth, monthOffset);
+  const dayNum = rule.includes("15 de cada mes") || rule === "15" ? 15 : 30;
+  return formatIsoDate(dayInMonth(year, month, dayNum));
 }
 
 function absDayDiff(isoA, isoB) {
@@ -111,8 +111,9 @@ export function buildInstallmentSchedule(
   const start = String(startDate).slice(0, 10);
   const firstSeq = firstSequence ?? closestSequenceToStart(start, paymentPeriod, dueRule);
   const rows = [];
+  let seq = firstSeq;
   for (let i = 0; i < installmentCount; i++) {
-    const seq = firstSeq + i;
+    if (i > 0) seq = advanceDueSequence(seq);
     rows.push({
       sequence: i + 1,
       amount: installmentAmount,
@@ -151,7 +152,7 @@ export function rebuildInstallmentRows(sale) {
 
   const n = Number(sale.num_cuotas) || 1;
   const cuota = Number(sale.cuota) || 0;
-  const scheduleFromSeq = inicial > 0 ? firstSeq + 1 : firstSeq;
+  const scheduleFromSeq = inicial > 0 ? advanceDueSequence(firstSeq) : firstSeq;
   const schedule = buildInstallmentSchedule(start, n, cuota, period, dueRule, scheduleFromSeq);
   for (const s of schedule) {
     rows.push({

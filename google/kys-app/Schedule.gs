@@ -10,6 +10,16 @@ function dayInMonth_(year, monthIndex, dayNum) {
   return new Date(year, monthIndex, Math.min(dayNum, last));
 }
 
+function monthOffsetForDueSequence_(sequence) {
+  if (sequence > 0) return sequence - 1;
+  return sequence;
+}
+
+function advanceDueSequence_(seq) {
+  var next = seq + 1;
+  return next === 0 ? 1 : next;
+}
+
 function parseIsoDate_(s) {
   if (!s) return new Date();
   if (s instanceof Date) return s;
@@ -45,27 +55,16 @@ function nextDueFromRule_(base, sequence, period, dueRule) {
     return formatIsoDate_(dayInMonth_(ym.year, ym.month, dayNum));
   }
 
-  if (rule.indexOf('15 de cada mes') !== -1 || rule === '15') {
-    var ym15 = addMonths_(baseYear, baseMonth, sequence - 1);
-    return formatIsoDate_(dayInMonth_(ym15.year, ym15.month, 15));
-  }
-
   if (period === 'Semanal') {
     var w = new Date(start);
     w.setDate(w.getDate() + (sequence - 1) * 7);
     return formatIsoDate_(w);
   }
 
-  if (sequence < 1) {
-    var ymBack = addMonths_(baseYear, baseMonth, sequence - 1);
-    if (rule.indexOf('15 de cada mes') !== -1 || rule === '15') {
-      return formatIsoDate_(dayInMonth_(ymBack.year, ymBack.month, 15));
-    }
-    return formatIsoDate_(dayInMonth_(ymBack.year, ymBack.month, 30));
-  }
-
-  var ym30 = addMonths_(baseYear, baseMonth, sequence - 1);
-  return formatIsoDate_(dayInMonth_(ym30.year, ym30.month, 30));
+  var monthOffset = monthOffsetForDueSequence_(sequence);
+  var ym = addMonths_(baseYear, baseMonth, monthOffset);
+  var dayMonthly = (rule.indexOf('15 de cada mes') !== -1 || rule === '15') ? 15 : 30;
+  return formatIsoDate_(dayInMonth_(ym.year, ym.month, dayMonthly));
 }
 
 function absDayDiff_(isoA, isoB) {
@@ -106,8 +105,9 @@ function buildInstallmentSchedule_(startDate, installmentCount, installmentAmoun
   var start = String(startDate || '').slice(0, 10);
   var firstSeq = firstSequence != null ? firstSequence : closestSequenceToStart_(start, paymentPeriod, dueRule);
   var rows = [];
+  var seq = firstSeq;
   for (var i = 0; i < installmentCount; i++) {
-    var seq = firstSeq + i;
+    if (i > 0) seq = advanceDueSequence_(seq);
     rows.push({
       sequence: i + 1,
       amount: installmentAmount,

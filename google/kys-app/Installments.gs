@@ -162,7 +162,7 @@ function rebuildInstallmentsForSale_(sale) {
       fecha_pago: null,
     });
   }
-  var scheduleFromSeq = inicial > 0 ? firstSeq + 1 : firstSeq;
+  var scheduleFromSeq = inicial > 0 ? advanceDueSequence_(firstSeq) : firstSeq;
   var schedule = buildInstallmentSchedule_(
     start,
     Number(sale.num_cuotas != null ? sale.num_cuotas : sale.installment_count) || 1,
