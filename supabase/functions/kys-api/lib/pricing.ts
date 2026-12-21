@@ -2,6 +2,7 @@ export {
   num,
   computeSalePricing,
   normalizePercentRate,
+  effectiveNumCuotas,
 } from "../../../../shared/pricing.mjs";
 
 /** Pricing drivers only — omits persisted total/cuota so edits recalculate correctly. */

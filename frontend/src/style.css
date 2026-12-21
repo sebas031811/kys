@@ -583,6 +583,20 @@ th.th-sort-desc::after {
   min-width: 720px;
 }
 
+.table-scroll .sales-table {
+  min-width: 920px;
+}
+
+.sales-table .col-cliente,
+.sales-table .col-producto,
+.sales-table .col-vendedor {
+  max-width: 11rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
 .table-spaced {
   margin-top: 1.25rem;
 }
@@ -720,75 +734,45 @@ th .th-sm {
   }
 
   .table-scroll {
-    overflow-x: visible;
-    margin-left: -0.15rem;
-    margin-right: -0.15rem;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+  }
+
+  .table-scroll--hint::before {
+    content: "Desliza horizontalmente para ver todas las columnas";
+    display: block;
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-bottom: 0.35rem;
   }
 
   .table-scroll table {
-    min-width: 0;
-    width: 100%;
-    table-layout: fixed;
-    font-size: 0.72rem;
+    width: max-content;
+    min-width: 720px;
+    table-layout: auto;
+    font-size: 0.82rem;
+  }
+
+  .table-scroll .sales-table {
+    min-width: 920px;
   }
 
   .table-scroll th,
   .table-scroll td {
-    padding: 0.35rem 0.2rem;
-    overflow-wrap: anywhere;
-    word-break: break-word;
-    vertical-align: top;
+    padding: 0.4rem 0.35rem;
   }
 
   th.th-sortable {
-    white-space: normal;
-    line-height: 1.2;
-    font-size: 0.68rem;
-  }
-
-  th.th-sortable::after {
-    font-size: 0.65rem;
+    white-space: nowrap;
   }
 
   td.num {
-    white-space: normal;
-    font-size: 0.7rem;
-    line-height: 1.25;
-  }
-
-  .sales-table .col-cliente {
-    font-weight: 600;
+    white-space: nowrap;
   }
 
   .sales-table .col-fecha {
-    font-size: 0.68rem;
-  }
-
-  .sale-row-icons {
-    width: 2.35rem;
-    padding-left: 0.1rem;
-    padding-right: 0.1rem;
-  }
-
-  .sale-row-chevron {
-    display: none;
-  }
-
-  .icon-btn {
-    width: 1.85rem;
-    height: 1.85rem;
-  }
-
-  .icon-btn__svg {
-    width: 17px;
-    height: 17px;
-  }
-
-  .actions-cell button {
-    width: auto;
-    margin: 0;
-    padding: 0.35rem 0.45rem;
-    font-size: 0.72rem;
+    white-space: nowrap;
   }
 }
 

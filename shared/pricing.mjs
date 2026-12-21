@@ -15,12 +15,18 @@ export function roundCuota(amount) {
   return Math.round(value / CUOTA_STEP) * CUOTA_STEP;
 }
 
+/** Contado is always a single installment regardless of form defaults. */
+export function effectiveNumCuotas(periodoPago, numCuotas) {
+  if (String(periodoPago ?? "") === "Contado") return 1;
+  return Math.max(num(numCuotas) || 1, 1);
+}
+
 export function computeSalePricing(payload) {
   const valor = num(payload.valor ?? payload.cost_price);
   const rate = normalizePercentRate(payload.porcentaje ?? payload.margin_rate);
   const inicial = Math.max(num(payload.inicial ?? payload.down_payment), 0);
-  const count = Math.max(num(payload.num_cuotas ?? payload.installment_count) || 1, 1);
   const periodo = String(payload.periodo_pago ?? payload.payment_period ?? "Mensual");
+  const count = effectiveNumCuotas(periodo, payload.num_cuotas ?? payload.installment_count);
 
   const profitBase = Math.max(valor - inicial, 0);
   const ganancia = Math.round(profitBase * rate);

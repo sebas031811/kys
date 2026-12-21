@@ -242,18 +242,19 @@ function saleEditFormHtml(sale, accounts, isQuote, users = []) {
 
 function buildSalePatchBody(root) {
   const cuentaCompra = root.querySelector("#cuentaCompra").value;
+  const pricingDrivers = readSalePricingPayload(root);
   const body = {
     producto: root.querySelector("#producto").value,
-    valor: Number(root.querySelector("#valor").value),
-    porcentaje: Number(root.querySelector("#porcentaje").value),
+    valor: pricingDrivers.valor,
+    porcentaje: pricingDrivers.porcentaje,
     porcentaje_comision: Number(root.querySelector("#porcentajeComision")?.value ?? 30),
     comision_monto:
       root.querySelector("#comisionMonto")?.value !== ""
         ? Number(root.querySelector("#comisionMonto").value)
         : null,
-    inicial: Number(root.querySelector("#inicial").value),
-    num_cuotas: Number(root.querySelector("#numCuotas").value),
-    periodo_pago: root.querySelector("#periodoPago").value,
+    inicial: pricingDrivers.inicial,
+    num_cuotas: pricingDrivers.num_cuotas,
+    periodo_pago: pricingDrivers.periodo_pago,
     fecha_cuota: root.querySelector("#fechaCuota").value || null,
     cuenta_compra_id: cuentaCompra ? Number(cuentaCompra) : null,
     compra: root.querySelector("#compra")?.value || null,
@@ -357,7 +358,7 @@ export async function viewSales(root) {
         data-dia="${escAttr(String(s.fecha_cuota ?? ""))}"
         data-ult-pago="${escAttr(s.fecha_ultimo_pago || "")}"
         data-pendiente="${Number(s.pendiente) || 0}"
-      ><td>${estadoTxt}</td><td class="col-fecha">${escHtml(fechaDisplay)}</td><td class="col-cliente">${escHtml(clienteNombre)}</td><td>${escHtml(s.producto || "")}</td><td class="col-mob-hide">${vendedorHtml}</td><td class="num">${cuotasHtml}</td><td class="num">${money(cuotaValor)}</td>${venceCell}<td class="num col-mob-hide">${escHtml(diaCell)}</td><td class="col-mob-hide">${ultHtml}</td><td class="num">${money(s.pendiente)}</td>${actions}</tr>`;
+      ><td>${estadoTxt}</td><td class="col-fecha">${escHtml(fechaDisplay)}</td><td class="col-cliente" title="${escAttr(clienteNombre)}">${escHtml(clienteNombre)}</td><td class="col-producto" title="${escAttr(s.producto || "")}">${escHtml(s.producto || "")}</td><td class="col-vendedor" title="${escAttr(vendedorName)}">${vendedorHtml}</td><td class="num">${cuotasHtml}</td><td class="num">${money(cuotaValor)}</td>${venceCell}<td class="num">${escHtml(diaCell)}</td><td>${ultHtml}</td><td class="num">${money(s.pendiente)}</td>${actions}</tr>`;
     })
     .join("");
   const colspan = showVenceCol ? 12 : 11;
@@ -389,15 +390,15 @@ export async function viewSales(root) {
       <th class="th-sortable" data-sort="fecha" tabindex="0" role="button">Fecha</th>
       <th class="th-sortable" data-sort="cliente" tabindex="0" role="button">Cliente</th>
       <th class="th-sortable" data-sort="producto" tabindex="0" role="button">Producto</th>
-      <th class="th-sortable col-mob-hide" data-sort="vendedor" tabindex="0" role="button">Vendedor</th>
+      <th class="th-sortable" data-sort="vendedor" tabindex="0" role="button">Vendedor</th>
       <th class="th-sortable" data-sort="cuotas" tabindex="0" role="button">Cuotas</th>
       <th class="th-sortable" data-sort="valor-cuota" data-sort-type="number" tabindex="0" role="button"><span class="th-lg">Valor cuota</span><span class="th-sm">Cuota</span></th>
       ${venceHead}
-      <th class="th-sortable col-mob-hide" data-sort="dia" tabindex="0" role="button">Día pago</th>
-      <th class="th-sortable col-mob-hide" data-sort="ult-pago" tabindex="0" role="button">Últ. pago</th>
+      <th class="th-sortable" data-sort="dia" tabindex="0" role="button">Día pago</th>
+      <th class="th-sortable" data-sort="ult-pago" tabindex="0" role="button">Últ. pago</th>
       <th class="th-sortable" data-sort="pendiente" data-sort-type="number" tabindex="0" role="button"><span class="th-lg">Pendiente</span><span class="th-sm">Pend.</span></th>
       <th class="sale-row-icons"><span class="sr-only">Cobro rápido</span></th>
-    </tr></thead><tbody>${rows || `<tr><td colspan=${colspan} class=muted>Sin registros</td></tr>`}</tbody></table>`)}</div>`)
+    </tr></thead><tbody>${rows || `<tr><td colspan=${colspan} class=muted>Sin registros</td></tr>`}</tbody></table>`, { scrollHint: true })}</div>`)
   );
 
   const salesCard = root.querySelector(".card");
@@ -650,16 +651,17 @@ export async function viewNewSale(root, startAsQuote = false) {
 
   root.querySelector("#saveSale").onclick = async () => {
     try {
-      const p = computeSalePricing(readSalePricingPayload(root));
+      const pricingDrivers = readSalePricingPayload(root);
+      const p = computeSalePricing(pricingDrivers);
       const payload = {
         cliente_id: Number(root.querySelector("#clienteId").value),
         producto: root.querySelector("#producto").value,
-        valor: Number(root.querySelector("#valor").value),
-        porcentaje: Number(root.querySelector("#porcentaje").value),
+        valor: pricingDrivers.valor,
+        porcentaje: pricingDrivers.porcentaje,
         porcentaje_comision: Number(root.querySelector("#porcentajeComision").value || 30),
-        inicial: Number(root.querySelector("#inicial").value),
-        num_cuotas: Number(root.querySelector("#numCuotas").value),
-        periodo_pago: root.querySelector("#periodoPago").value,
+        inicial: pricingDrivers.inicial,
+        num_cuotas: pricingDrivers.num_cuotas,
+        periodo_pago: pricingDrivers.periodo_pago,
         fecha_cuota: root.querySelector("#fechaCuota").value || null,
         observaciones: root.querySelector("#observaciones").value || null,
         cuenta_compra_id: root.querySelector("#cuentaCompra").value

@@ -1,5 +1,5 @@
 import { SupabaseClient } from "npm:@supabase/supabase-js@2";
-import { computeSalePricing, num, ventaPricingInput } from "./pricing.ts";
+import { computeSalePricing, effectiveNumCuotas, num, ventaPricingInput } from "./pricing.ts";
 import { userOut } from "./auth.ts";
 import {
   DEFAULT_PORCENTAJE_COMISION,
@@ -216,7 +216,7 @@ function ventaPayload(body: Record<string, unknown>, me: ReturnType<typeof userO
       ? num(body.porcentaje_comision)
       : DEFAULT_PORCENTAJE_COMISION,
     total: pricing.total,
-    num_cuotas: body.num_cuotas ?? 1,
+    num_cuotas: effectiveNumCuotas(body.periodo_pago ?? "Mensual", body.num_cuotas ?? 1),
     cuota: pricing.cuota,
     periodo_pago: body.periodo_pago ?? "Mensual",
     fecha_cuota: body.fecha_cuota ?? null,
@@ -275,6 +275,8 @@ export async function patchSale(db: SupabaseClient, me: ReturnType<typeof userOu
   Object.keys(body).forEach((k) => {
     if (body[k] !== undefined && VENTA_KEYS.has(k)) patch[k] = body[k];
   });
+  const periodoPago = String(patch.periodo_pago ?? row.periodo_pago ?? "Mensual");
+  patch.num_cuotas = effectiveNumCuotas(periodoPago, patch.num_cuotas ?? row.num_cuotas);
   if (row.estado_registro === "cotizacion") {
     patch.pendiente = pricing.total;
   } else {

@@ -18,6 +18,7 @@ export function pricingSummaryText(pricing) {
   return `Ganancia ${money(pricing.ganancia)} · Total ${money(pricing.total)} · Saldo financiado ${money(pricing.saldo_financiado)} · Cuota ${money(pricing.cuota)}`;
 }
 
-export function tableScroll(tableHtml) {
-  return `<div class="table-scroll">${tableHtml}</div>`;
+export function tableScroll(tableHtml, options = {}) {
+  const hint = options.scrollHint ? " table-scroll--hint" : "";
+  return `<div class="table-scroll${hint}">${tableHtml}</div>`;
 }

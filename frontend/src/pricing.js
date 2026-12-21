@@ -1,1 +1,1 @@
-export { computeSalePricing, num, normalizePercentRate } from "../../shared/pricing.mjs";
+export { computeSalePricing, effectiveNumCuotas, num, normalizePercentRate } from "../../shared/pricing.mjs";

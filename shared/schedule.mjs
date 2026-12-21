@@ -1,3 +1,5 @@
+import { effectiveNumCuotas } from "./pricing.mjs";
+
 function parseIsoDate(s) {
   if (!s) return new Date();
   const parts = String(s).split("-");
@@ -150,7 +152,7 @@ export function rebuildInstallmentRows(sale) {
     });
   }
 
-  const n = Number(sale.num_cuotas) || 1;
+  const n = effectiveNumCuotas(period, sale.num_cuotas);
   const cuota = Number(sale.cuota) || 0;
   const scheduleFromSeq = inicial > 0 ? advanceDueSequence(firstSeq) : firstSeq;
   const schedule = buildInstallmentSchedule(start, n, cuota, period, dueRule, scheduleFromSeq);
