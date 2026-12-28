@@ -104,13 +104,66 @@ async function createQuotePngDataUrl(sale, sheetFromPreview = null) {
   }
 }
 
-export async function downloadQuotePng(sale, sheetFromPreview = null) {
+function dataUrlToPngFile(dataUrl, saleId) {
+  const b64 = dataUrl.split(",")[1];
+  if (!b64) throw new Error("No se pudo generar la imagen.");
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+  const name = `ks-cotizacion-${saleId ?? "nueva"}.png`;
+  return new File([bytes], name, { type: "image/png" });
+}
+
+async function createQuotePngFile(sale, sheetFromPreview = null) {
   const dataUrl = await createQuotePngDataUrl(sale, sheetFromPreview);
-  const link = document.createElement("a");
-  link.download = `ks-cotizacion-${sale?.id ?? "nueva"}.png`;
-  link.href = dataUrl;
-  link.click();
-  return dataUrl;
+  return dataUrlToPngFile(dataUrl, sale?.id);
+}
+
+export function canShareQuotePng() {
+  if (!navigator.share) return false;
+  try {
+    const probe = new File([new Uint8Array([0])], "probe.png", { type: "image/png" });
+    return navigator.canShare?.({ files: [probe] }) === true;
+  } catch {
+    return false;
+  }
+}
+
+/** Menú nativo del celular (WhatsApp, archivos, etc.). */
+export async function shareQuotePng(sale, sheetFromPreview = null) {
+  const file = await createQuotePngFile(sale, sheetFromPreview);
+  if (!navigator.share) {
+    throw new Error("Tu navegador no permite compartir archivos. Prueba Descargar en PC.");
+  }
+  const title = `Cotización KS ${sale?.id ?? ""}`.trim();
+  const candidates = [
+    { files: [file], title, text: buildWhatsAppMessage(sale) },
+    { files: [file], title },
+    { files: [file] },
+  ];
+  for (const payload of candidates) {
+    if (!navigator.canShare || navigator.canShare(payload)) {
+      await navigator.share(payload);
+      return;
+    }
+  }
+  throw new Error("No se puede compartir la imagen desde este navegador.");
+}
+
+export async function downloadQuotePng(sale, sheetFromPreview = null) {
+  const file = await createQuotePngFile(sale, sheetFromPreview);
+  const url = URL.createObjectURL(file);
+  try {
+    const link = document.createElement("a");
+    link.download = file.name;
+    link.href = url;
+    link.rel = "noopener";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  } finally {
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  }
 }
 
 function ensureQuotePreviewStyles() {
@@ -133,14 +186,22 @@ function mountQuotePreview(host, sale) {
 }
 
 function quoteShareModalHtml(defaultPhone) {
+  const shareAvail = canShareQuotePng();
+  const shareBtn = shareAvail
+    ? `<button type="button" id="quoteShareImgBtn">Compartir imagen</button>`
+    : "";
+  const hint = shareAvail
+    ? "En celular usa «Compartir imagen» para enviar por WhatsApp o guardar. «Enviar por WhatsApp» solo manda el texto."
+    : "WhatsApp abre el chat con el mensaje. «Descargar imagen» funciona mejor en computador.";
   return `<div id="quotePreviewRoot"></div>
     <div class="quote-share-bar">
       <label>Celular cliente<input id="quoteWaPhone" type="tel" placeholder="3001234567" value="${escAttr(defaultPhone)}"/></label>
-      <div class="detail-actions">
-        <button type="button" id="quoteDlBtn">Descargar imagen</button>
+      <div class="detail-actions quote-share-actions">
+        ${shareBtn}
+        <button type="button" class="${shareAvail ? "secondary" : ""}" id="quoteDlBtn">Descargar imagen</button>
         <button type="button" class="secondary" id="quoteWaBtn">Enviar por WhatsApp</button>
       </div>
-      <p class="muted quote-share-hint">WhatsApp abre el chat con el mensaje. Descarga la imagen si quieres adjuntar el formato visual.</p>
+      <p class="muted quote-share-hint">${hint}</p>
       <p class="error" id="quoteShareErr"></p>
     </div>`;
 }
@@ -154,16 +215,41 @@ export function openQuoteClientPreview(sale) {
   const errEl = body.querySelector("#quoteShareErr");
   const phoneEl = body.querySelector("#quoteWaPhone");
 
+  const setBusy = (busy) => {
+    body.querySelectorAll(".quote-share-actions button").forEach((b) => {
+      b.disabled = busy;
+    });
+  };
+
+  const shareImgBtn = body.querySelector("#quoteShareImgBtn");
+  if (shareImgBtn) {
+    shareImgBtn.onclick = async () => {
+      errEl.textContent = "";
+      setBusy(true);
+      try {
+        await shareQuotePng(sale, sheetEl);
+      } catch (e) {
+        if (e?.name === "AbortError") return;
+        errEl.textContent = e.message || "No se pudo compartir.";
+      } finally {
+        setBusy(false);
+      }
+    };
+  }
+
   body.querySelector("#quoteDlBtn").onclick = async () => {
-    const btn = body.querySelector("#quoteDlBtn");
-    btn.disabled = true;
     errEl.textContent = "";
+    setBusy(true);
     try {
       await downloadQuotePng(sale, sheetEl);
     } catch (e) {
-      errEl.textContent = e.message;
+      if (canShareQuotePng()) {
+        errEl.textContent = `${e.message || "No se pudo descargar."} Prueba «Compartir imagen».`;
+      } else {
+        errEl.textContent = e.message;
+      }
     } finally {
-      btn.disabled = false;
+      setBusy(false);
     }
   };
 
