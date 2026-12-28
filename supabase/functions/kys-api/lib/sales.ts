@@ -195,6 +195,7 @@ export async function getSale(db: SupabaseClient, me: ReturnType<typeof userOut>
     sale.cuotas_pagadas = cuotas.filter((c) => c.estado === "pagada").length;
   }
   sale.fecha_ultimo_pago = await lastPaymentDateForSale(db, saleId);
+  Object.assign(sale, nextUnpaidDue(cuotas));
   return { ...sale, cuentas: (cuentas ?? []).map((a) => ({ id: Number(a.id), nombre: a.nombre, tipo_cuenta: a.tipo_cuenta, saldo_inicial: num(a.saldo_inicial), notas: a.notas ?? null })) };
 }
 

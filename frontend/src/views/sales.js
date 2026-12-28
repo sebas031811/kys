@@ -21,6 +21,7 @@ import { wireDataTable } from "../table-tools.js";
 import { state, render } from "../app-context.js";
 import { el } from "../dom.js";
 import { openQuoteClientPreview } from "../quote-share.js";
+import { openPaymentNotifyModal } from "../payment-share.js";
 function statusLabel(s) {
   return s.estado_registro === "cotizacion" ? "Cotización" : "Venta";
 }
@@ -179,17 +180,23 @@ function openPaymentModal(saleId, sale, accOpts, today) {
   body.querySelector("#payBtn").onclick = async () => {
     try {
       const acc = body.querySelector("#payAccount").value;
+      const payment = {
+        monto: Number(body.querySelector("#payAmount").value),
+        fecha_pago: body.querySelector("#payDate").value,
+        cuenta_cobro_id: acc ? Number(acc) : null,
+      };
       await api(`/api/sales/${saleId}/payments`, {
         method: "POST",
-        body: JSON.stringify({
-          monto: Number(body.querySelector("#payAmount").value),
-          fecha_pago: body.querySelector("#payDate").value,
-          cuenta_cobro_id: acc ? Number(acc) : null,
-        }),
+        body: JSON.stringify(payment),
       });
       closeModal();
+      const updatedSale = await api(`/api/sales/${saleId}`);
       invalidateAll();
       render();
+      openPaymentNotifyModal(updatedSale, {
+        monto: payment.monto,
+        fecha_pago: payment.fecha_pago,
+      });
     } catch (e) {
       body.querySelector("#payErr").textContent = e.message;
     }

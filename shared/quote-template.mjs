@@ -75,7 +75,8 @@ export function formatPlanPagos(sale) {
 }
 
 function footerIconSvg(kind) {
-  const common = 'viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"';
+  const common =
+    'xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#b8860b" stroke-width="1.5"';
   if (kind === "seal") {
     return `<svg ${common}><circle cx="12" cy="12" r="9"/><path d="M8 12l2.5 2.5L16 9"/></svg>`;
   }
@@ -182,8 +183,8 @@ export function quoteStylesCss() {
       background: linear-gradient(180deg, #fffef8 0%, #f5ecd8 100%);
       box-shadow: 0 3px 12px rgba(166,124,0,.15);
     }
-    .quote-metric__icon { color: #a67c00; line-height: 0; opacity: .75; margin-top: 2px; }
-    .quote-metric__icon svg { width: 18px; height: 18px; }
+    .quote-metric__icon { line-height: 0; opacity: .9; margin-top: 2px; }
+    .quote-metric__icon svg { width: 18px; height: 18px; display: block; }
     .quote-metric__label {
       font-size: 8px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
       color: #6b6560; line-height: 1.2;
@@ -212,13 +213,13 @@ export function quoteStylesCss() {
       font-size: 8px; font-weight: 700; letter-spacing: .1em;
       display: flex; align-items: center; justify-content: center; gap: 6px;
     }
-    .quote-footer-secure svg { width: 16px; height: 16px; flex-shrink: 0; opacity: .95; }
+    .quote-footer-secure svg { width: 16px; height: 16px; flex-shrink: 0; }
     .quote-footer-item {
       text-align: center; font-size: 6px; font-weight: 700; color: #444;
-      letter-spacing: .01em; line-height: 1.15; padding: 0 1px;
+      letter-spacing: .01em; line-height: 1.2; padding: 0 1px;
     }
     .quote-footer-item svg {
-      display: block; margin: 0 auto 3px; color: #b8860b; width: 16px; height: 16px;
+      display: block; margin: 0 auto 3px; width: 16px; height: 16px;
     }
     @media print {
       body { padding: 0; background: #fff; }
@@ -256,12 +257,12 @@ const PRICING_METRICS = [
 ];
 
 const METRIC_ICONS = {
-  wallet: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 7h-2V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-1h2a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1zm-1 10H5V6h14v11zm-2-5a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg>`,
-  cal: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/></svg>`,
-  dollar: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M11.8 10.9c-2.27-.59-3-1.2-3-2.18 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.66 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z"/></svg>`,
+  wallet: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#a67c00"><path d="M21 7h-2V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-1h2a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1zm-1 10H5V6h14v11zm-2-5a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg>`,
+  cal: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#a67c00"><path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/></svg>`,
+  dollar: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#a67c00"><path d="M11.8 10.9c-2.27-.59-3-1.2-3-2.18 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.66 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z"/></svg>`,
 };
 
-const ICON_SHIELD = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L4 5v6c0 5.5 3.5 10 8 11 4.5-1 8-5.5 8-11V5l-8-3z"/></svg>`;
+const ICON_SHIELD = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#ffffff"><path d="M12 2L4 5v6c0 5.5 3.5 10 8 11 4.5-1 8-5.5 8-11V5l-8-3z"/></svg>`;
 
 export function buildQuoteSheetInnerHtml(sale, assetBase = "./") {
   const fields = getQuoteDisplayFields(sale, assetBase);
@@ -335,7 +336,7 @@ export function buildWhatsAppMessage(sale) {
   return [
     `Hola ${f.clientName}, te comparto tu cotización con ${QUOTE_BRAND.name}:`,
     "",
-    f.producto ? `📦 ${f.producto}` : "",
+    f.producto ? `Producto: ${f.producto}` : "",
     `Inicial: ${f.inicial}`,
     `Plan: ${f.plan}`,
     `Valor cuota: ${f.cuota}`,

@@ -322,6 +322,14 @@ body.kys-modal-open {
   margin-top: 0.5rem;
 }
 
+#payWaPreview {
+  width: 100%;
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  resize: vertical;
+}
+
 .actions-cell {
   white-space: nowrap;
   font-size: 0.85rem;
