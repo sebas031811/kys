@@ -15,7 +15,7 @@ import {
   confirmSale,
 } from "./lib/sales.ts";
 import { vendedorComisionResumen, recordPagoComisionVendedor } from "./lib/commissions.ts";
-import { buildQuoteHtml } from "../../../../shared/quote-template.mjs";
+import { buildQuoteHtml } from "./lib/quotes.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",

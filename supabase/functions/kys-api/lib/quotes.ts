@@ -1,0 +1,1 @@
+export { buildQuoteHtml } from "../../../../shared/quote-template.mjs";
