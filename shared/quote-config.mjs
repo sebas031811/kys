@@ -16,9 +16,11 @@ export const QUOTE_BRAND = {
   ],
 };
 
+const QUOTE_LOGO_FILE = "cotizacion/logo.jpeg";
+
 export const QUOTE_ASSET_FILES = {
-  logo: "cotizacion/logo.jpeg",
-  productDefault: "cotizacion/producto-default.png",
+  logo: QUOTE_LOGO_FILE,
+  productDefault: QUOTE_LOGO_FILE,
 };
 
 /** Ancho lógico del flyer (vista celular). */
