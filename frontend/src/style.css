@@ -312,6 +312,16 @@ body.kys-modal-open {
   margin: 0;
 }
 
+.quote-share-bar {
+  border-top: 1px solid var(--border);
+  padding-top: 0.75rem;
+}
+
+.quote-share-hint {
+  font-size: 0.85rem;
+  margin-top: 0.5rem;
+}
+
 .actions-cell {
   white-space: nowrap;
   font-size: 0.85rem;

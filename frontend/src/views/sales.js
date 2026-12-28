@@ -20,6 +20,7 @@ import { accountOptions } from "../accounts.js";
 import { wireDataTable } from "../table-tools.js";
 import { state, render } from "../app-context.js";
 import { el } from "../dom.js";
+import { openQuoteClientPreview } from "../quote-share.js";
 function statusLabel(s) {
   return s.estado_registro === "cotizacion" ? "Cotización" : "Venta";
 }
@@ -102,7 +103,7 @@ function saleDetailSummaryHtml(sale, isQuote, isAdmin) {
     <div class="detail-actions">
       <button type="button" id="editSaleBtn">Editar</button>
       ${isQuote ? "" : `<button type="button" id="paySaleBtn">Registrar cobro</button>`}
-      ${isQuote ? `<button type="button" class="secondary" id="printBtn">Imprimir cotización</button>` : ""}
+      <button type="button" class="secondary" id="quoteGenerateBtn">Generar cotización</button>
       ${isAdmin ? `<button type="button" class="secondary" id="deleteSaleBtn">Eliminar</button>` : ""}
     </div>
   </div>`;
@@ -564,15 +565,8 @@ export async function viewSaleDetail(root, id) {
   const payOpenBtn = root.querySelector("#paySaleBtn");
   if (payOpenBtn) payOpenBtn.onclick = () => openPaymentModal(id, sale, accOpts, today);
 
-  const printBtn = root.querySelector("#printBtn");
-  if (printBtn) {
-    printBtn.onclick = async () => {
-      const { html } = await api(`/api/quotes/${id}/print`);
-      const win = window.open("", "_blank");
-      win.document.write(html);
-      win.document.close();
-    };
-  }
+  const quoteGenerateBtn = root.querySelector("#quoteGenerateBtn");
+  if (quoteGenerateBtn) quoteGenerateBtn.onclick = () => openQuoteClientPreview(sale);
   const confirmCheck = root.querySelector("#confirmAsSale");
   const confirmFields = root.querySelector("#confirmFields");
   if (confirmCheck && confirmFields) {

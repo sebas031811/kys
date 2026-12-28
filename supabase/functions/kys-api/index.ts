@@ -15,6 +15,7 @@ import {
   confirmSale,
 } from "./lib/sales.ts";
 import { vendedorComisionResumen, recordPagoComisionVendedor } from "./lib/commissions.ts";
+import { buildQuoteHtml } from "../../../../shared/quote-template.mjs";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -167,7 +168,7 @@ async function routeApi(method: string, path: string, body: Record<string, unkno
   if (method === "GET" && quoteMatch) {
     const me = await requireUser(db, token);
     const sale = await getSale(db, me, Number(quoteMatch[1]));
-    const html = `<!DOCTYPE html><html lang="es"><body><h1>Cotización ${sale.id}</h1><p>${sale.producto}</p><p>Total ${sale.total}</p></body></html>`;
+    const html = buildQuoteHtml(sale, { assetBase: "./" });
     return { html };
   }
 
